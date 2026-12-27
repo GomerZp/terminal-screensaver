@@ -19,135 +19,181 @@
 
 ## English
 
-An animated ASCII screensaver for the terminal. It shows a procedurally generated landscape, a big clock with the date and a live system status table.
+Two animated screensavers for the terminal, both with a big clock, the date and a live system status table:
 
-Works on **Linux, macOS and Windows 10+**: Windows Terminal, conhost, any ANSI terminal, and even the bare Linux console (ASCII only). It is a single file with no required dependencies.
+- `screensaver.py` - procedurally generated landscapes;
+- `planet.py` - rotating planets and the Sun.
 
-### Features
-- **Procedural landscapes**, regenerated on a timer or on demand:
-  - **Mountains**: alpine peaks or rolling hills, snow caps, pine forests, lakes.
-  - **City lights**: varied skylines, windows turning on and off, blinking antennas, a TV tower, cars, or a river with reflections.
-  - **Sea shore**: waves, a sun or moon path on the water, surf, islands, a lighthouse with a rotating beam, sailboats, palms and gulls.
-  - **Meadow**: grass waving in the wind, flowers, trees, a cottage, a fence, fireflies at night.
-- **Real sun and moon**: day and night follow sunrise and sunset for your location.
-- **Stars, snow and birds.**
-- **Big clock and date.** The position is configurable (centre, edges, corners), or the clock can drift slowly to protect the screen from burn-in.
-- **Status table**:
-  - OS
-  - uptime
-  - CPU load
-  - load average
-  - memory
-  - temperature
-  - battery
-  - all local disks (auto-detected)
-  - IP address
-- **Settings menu (Ctrl+O).** Every element can be switched on or off, and settings are saved between runs.
-- **Smooth output**: only changed characters are redrawn, so there is no flicker.
+They work on **Linux, macOS and Windows 10+** (Windows Terminal, conhost, any ANSI terminal). Each script is a single file with no required dependencies.
+
+### Landscapes (screensaver.py)
+- **Mountains**, **city lights**, **sea shore** and **meadow**, regenerated on a timer or on demand.
+- Real sun and moon for your location, stars, snow and birds.
+
+### Planets (planet.py)
+- **Earth** (coastlines, clouds, city lights, the Moon), **Mars**, **Venus**, **Jupiter** with four moons, **Saturn** with rings and the **Sun**.
+- Side light, or real day and night on Earth and Mars.
+
+### Both scripts
+- **Drawing:** letters, block characters or braille dots.
+- **Interface language:** Ukrainian (default) or English.
+- **Automatic switching** of the landscape or planet every 1, 5, 15 or 60 minutes (off by default).
+- **Settings menu:** every element can be configured, and settings are saved between runs.
+- **Status table:** OS, uptime, CPU, load, memory, temperature, battery, local disks, IP address.
 
 ### Run
 ```bash
 python3 screensaver.py
+python3 planet.py
 ```
 Optional, for richer stats:
 ```bash
 pip install psutil
 ```
+On Windows, `screensaver-fullscreen.bat` and `screensaver-planet.bat` start them in full screen.
 
 ### Keys
+The letter keys also work in the Russian and Ukrainian keyboard layouts.
+
 | Key | Action |
 |---|---|
-| `Ctrl+O` | settings menu |
-| `Ctrl+N` | new landscape |
+| `O`, `M`, `Ctrl+O` | settings menu |
+| `P` | next landscape / planet |
+| `G` | letters / blocks / braille dots |
+| `U` | language |
+| `S`, `C`, `D` | status table, time, date on/off |
+| `Space` | pause |
 | any other key, `Ctrl+C` | exit |
-| in the menu: arrows, `Space`, `Enter`, `Esc` | move, toggle, change, save and close |
+| in the menu: arrows, `Space`, `Enter`, `Esc` | move, change, save and close |
+
+Only in `screensaver.py`: `N` or `Ctrl+N` - new landscape, left/right - previous/next landscape.
+
+Only in `planet.py`: `N` - next planet, `L` - light, left/right - spin speed, up/down - tilt.
 
 ### Options
+Both scripts:
 ```
---scene mountains|city|sea|meadow|auto|off   landscape
+--style letters|blocks|dots    drawing
+--lang uk|en                   language
+--fps N                        frames per second (default 8)
+--no-status, --stay (exit only by Ctrl+C), --seconds N
+```
+`screensaver.py`:
+```
+--scene mountains|city|sea|meadow|auto|off
 --seed N           same seed = same landscapes
 --lat, --lon       your location for sunrise/sunset (default: Kyiv)
---fps N            frames per second (default 8)
 --disk PATH        show only these disks (repeatable)
 --title TEXT       status table title (default: host name)
---no-status, --no-snow, --stay (exit only by Ctrl+C), --seconds N, --reset
+--no-snow, --reset
 ```
-You can also set the location with the `SCREENSAVER_LAT` and `SCREENSAVER_LON` environment variables.
+`planet.py`:
+```
+--planet earth|mars|venus|jupiter|saturn|sun
+--turn SECONDS     one full turn (negative = backwards, 0 = still)
+--light side|real
+--lon, --tilt      the point facing you
+--aspect N         change it if the globe is not round
+--no-clock
+```
 
-Settings are saved to:
-- Windows: `%APPDATA%\terminal-screensaver\settings.json`
-- Linux and macOS: `~/.config/terminal-screensaver/settings.json`
+Settings are saved to `%APPDATA%\terminal-screensaver\` on Windows and `~/.config/terminal-screensaver/` on Linux and macOS (`settings.json` and `planet.json`).
 
 ### Notes
-- Temperature: on Windows it is read from the ACPI thermal zone and shown as "Temp". It is not available on macOS.
-- Some terminals use `Ctrl+O` or `Ctrl+N` for their own commands, for example the VS Code terminal. In that case, use the menu item "Generate new now" or run the script in a standalone terminal.
+- Block characters and braille dots need a font that has them. On the bare Linux console use `--style letters`, and `--lang en` if the console font has no Cyrillic.
+- Temperature on Windows is read from the ACPI thermal zone and shown as "Temp". It is not available on macOS.
+- Some terminals (for example the one in VS Code) use `Ctrl+O` or `Ctrl+N` themselves; use `O` and `N` instead.
+- Earth coastlines: Natural Earth (public domain).
 
 ---
 
 ## Українська
 
-Анімована ASCII-заставка для терміналу. Вона показує процедурно згенерований пейзаж, великий годинник із датою та таблицю стану системи.
+Дві анімовані заставки для терміналу, обидві з великим годинником, датою й таблицею стану системи:
 
-Працює на **Linux, macOS і Windows 10+**: Windows Terminal, conhost, будь-який ANSI-термінал і навіть звичайна консоль Linux (лише ASCII). Це один файл без обов'язкових залежностей.
+- `screensaver.py` - процедурно згенеровані пейзажі;
+- `planet.py` - планети, що обертаються, та Сонце.
 
-### Можливості
-- **Процедурні пейзажі**, які генеруються наново за таймером або за командою:
-  - **Гори**: альпійські піки або пагорби, снігові шапки, соснові ліси, озера.
-  - **Місто з вогнями**: різні силуети будинків, вікна, що вмикаються й гаснуть, блимаючі антени, телевежа, машини або річка з відображеннями.
-  - **Берег моря**: хвилі, сонячна чи місячна доріжка на воді, прибій, острови, маяк з обертовим променем, вітрильники, пальми, чайки.
-  - **Луг**: трава гойдається від вітру, квіти, дерева, хатинка, паркан, світлячки вночі.
-- **Справжні сонце й місяць**: день і ніч змінюються за часом сходу й заходу сонця у вашій місцевості.
-- **Зорі, сніг і птахи.**
-- **Великий годинник і дата.** Положення налаштовується (центр, краї, кути), або годинник може повільно рухатися, щоб екран не вигорав.
-- **Таблиця стану**:
-  - ОС
-  - час роботи
-  - завантаження CPU
-  - середнє навантаження
-  - пам'ять
-  - температура
-  - батарея
-  - усі локальні диски (знаходяться автоматично)
-  - IP-адреса
-- **Меню налаштувань (Ctrl+O).** Кожен елемент можна ввімкнути або вимкнути, налаштування зберігаються між запусками.
-- **Плавний вивід**: перемальовуються лише змінені символи, тож екран не мерехтить.
+Працюють на **Linux, macOS і Windows 10+** (Windows Terminal, conhost, будь-який ANSI-термінал). Кожен скрипт - один файл без обов'язкових залежностей.
+
+### Пейзажі (screensaver.py)
+- **Гори**, **вогні міста**, **берег моря** та **луг**, які генеруються наново за таймером або за командою.
+- Справжні сонце й місяць для вашої місцевості, зорі, сніг і птахи.
+
+### Планети (planet.py)
+- **Земля** (берегові лінії, хмари, вогні міст, Місяць), **Марс**, **Венера**, **Юпітер** із чотирма супутниками, **Сатурн** з кільцями та **Сонце**.
+- Світло збоку або справжні день і ніч на Землі й Марсі.
+
+### Обидва скрипти
+- **Малюнок:** літери, блоки або крапки Брайля.
+- **Мова інтерфейсу:** українська (типово) або англійська.
+- **Автоматична зміна** пейзажу чи планети кожні 1, 5, 15 або 60 хвилин (типово вимкнено).
+- **Меню налаштувань:** кожен елемент налаштовується, вибір зберігається між запусками.
+- **Таблиця стану:** ОС, час роботи, процесор, навантаження, пам'ять, температура, батарея, локальні диски, IP-адреса.
 
 ### Запуск
 ```bash
 python3 screensaver.py
+python3 planet.py
 ```
 Необов'язково, для детальнішої статистики:
 ```bash
 pip install psutil
 ```
+На Windows `screensaver-fullscreen.bat` і `screensaver-planet.bat` запускають їх на весь екран.
 
 ### Клавіші
+Літерні клавіші працюють також в українській та російській розкладках.
+
 | Клавіша | Дія |
 |---|---|
-| `Ctrl+O` | меню налаштувань |
-| `Ctrl+N` | новий пейзаж |
+| `O`, `M`, `Ctrl+O` | меню налаштувань |
+| `P` | наступний пейзаж / планета |
+| `G` | літери / блоки / крапки Брайля |
+| `U` | мова |
+| `S`, `C`, `D` | увімкнути чи вимкнути таблицю стану, час, дату |
+| `Space` | пауза |
 | будь-яка інша клавіша, `Ctrl+C` | вихід |
-| у меню: стрілки, `Space`, `Enter`, `Esc` | рух, перемикання, зміна, зберегти й закрити |
+| у меню: стрілки, `Space`, `Enter`, `Esc` | рух, зміна, зберегти й закрити |
+
+Лише в `screensaver.py`: `N` або `Ctrl+N` - новий пейзаж, стрілки вліво/вправо - попередній/наступний.
+
+Лише в `planet.py`: `N` - наступна планета, `L` - світло, вліво/вправо - швидкість обертання, вгору/вниз - нахил.
 
 ### Параметри
+Обидва скрипти:
 ```
---scene mountains|city|sea|meadow|auto|off   пейзаж
+--style letters|blocks|dots    малюнок
+--lang uk|en                   мова
+--fps N                        кадрів на секунду (типово 8)
+--no-status, --stay (вихід лише через Ctrl+C), --seconds N
+```
+`screensaver.py`:
+```
+--scene mountains|city|sea|meadow|auto|off
 --seed N           той самий seed = ті самі пейзажі
 --lat, --lon       координати для сходу/заходу сонця (типово: Київ)
---fps N            кадрів на секунду (типово 8)
 --disk ШЛЯХ        показувати лише ці диски (можна кілька разів)
 --title ТЕКСТ      заголовок таблиці (типово: ім'я комп'ютера)
---no-status, --no-snow, --stay (вихід лише через Ctrl+C), --seconds N, --reset
+--no-snow, --reset
 ```
-Координати також можна задати змінними середовища `SCREENSAVER_LAT` і `SCREENSAVER_LON`.
+`planet.py`:
+```
+--planet earth|mars|venus|jupiter|saturn|sun
+--turn СЕКУНДИ     один повний оберт (від'ємне = назад, 0 = стоїть)
+--light side|real
+--lon, --tilt      точка, повернута до вас
+--aspect N         змініть, якщо куля не кругла
+--no-clock
+```
 
-Налаштування зберігаються у файлі:
-- Windows: `%APPDATA%\terminal-screensaver\settings.json`
-- Linux і macOS: `~/.config/terminal-screensaver/settings.json`
+Налаштування зберігаються в `%APPDATA%\terminal-screensaver\` на Windows і `~/.config/terminal-screensaver/` на Linux та macOS (`settings.json` і `planet.json`).
 
 ### Примітки
-- Температура: на Windows вона береться з теплової зони ACPI і показується як «Temp». На macOS недоступна.
-- Деякі термінали використовують `Ctrl+O` або `Ctrl+N` для власних команд, наприклад термінал VS Code. У такому разі скористайтеся пунктом меню «Generate new now» або запустіть заставку в окремому терміналі.
+- Для блоків і крапок Брайля потрібен шрифт із цими символами. У звичайній консолі Linux використовуйте `--style letters`, а якщо шрифт не має кирилиці, то й `--lang en`.
+- Температура на Windows береться з теплової зони ACPI і показується як «Температура». На macOS недоступна.
+- Деякі термінали (наприклад, у VS Code) самі використовують `Ctrl+O` або `Ctrl+N`; натискайте `O` та `N`.
+- Берегові лінії Землі: Natural Earth (суспільне надбання).
 
 ---
 

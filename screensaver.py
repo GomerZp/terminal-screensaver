@@ -3,12 +3,13 @@
 meadow), stars, snow, sun/moon, big clock and system status.
 
 Works on Linux, macOS and Windows 10+ (Windows Terminal, conhost, any ANSI terminal).
-ASCII only, so it also runs in the bare Linux console.
+Draws with letters (runs anywhere, also the bare Linux console), block characters or braille dots.
 
-Keys:  Ctrl+O  - settings menu (landscape, time, date, status rows, sky, snow)
-       Ctrl+N  - generate a new landscape
-       any other key or Ctrl+C - exit
-In the menu: Up/Down - move, Space/Enter - toggle, Left/Right - change, Esc or Ctrl+O - close (saved).
+Keys (the same in screensaver.py and planet.py, also in the Russian and Ukrainian layouts):
+  O, M or Ctrl+O - settings menu (Up/Down - move, Left/Right/Space - change, Esc - close and save)
+  P - next landscape / planet    G - letters / blocks / braille dots    U - language
+  S - status    C - time    D - date    Space - pause    any other key - exit
+  N or Ctrl+N - new landscape    Left/Right - previous / next landscape
 
   python3 screensaver.py                     # default location: Kyiv
   python3 screensaver.py --scene city        # mountains | city | sea | meadow | auto | off
@@ -72,11 +73,91 @@ C[None] = "\033[0m"
 CPU_SENSORS = ("coretemp", "k10temp", "zenpower", "cpu_thermal", "cpu-thermal", "soc_thermal", "acpitz")
 BW = 44  # status box width
 
+# ---------------------------------------------------------------- drawing styles
+# Scenes are drawn with ASCII; restyle() swaps the glyphs afterwards. Text cells are left alone.
+BLOCKS = dict(zip("^/\\_|-=+#@*.:'%&~o[]", "▲▟▙▄│─═┼■▓•·░·▓▒≈●▐▌"))
+DOTS = dict(zip("^/\\_|-=+#@*.:'%&~o[]A", "⣤⣠⣄⣀⡇⠤⠶⢼⣿⣾⠿⠄⠶⠁⣫⣷⠢⠶⢸⡇⣴"))
+BY_COLOUR = {
+    "blocks": {"far": {".": "░", ":": "▒"}, "rock": {".": "░", ":": "▒", "'": "░"},
+               "near": {"#": "▓", "%": "▒", "&": "▓", "A": "▲"}, "hill": {".": "░", "A": "▲"},
+               "snow": {".": "·", "*": "•"}},
+    "dots": {"far": {".": "⠡", ":": "⠭"}, "rock": {".": "⠌", ":": "⠭", "'": "⠊"},
+             "hill": {".": "⢂"}, "snow": {".": "⠂", "*": "⠛"}},
+}
+BIG_ART = str.maketrans("█▄▀▟▙▜▛▐", "⣿⣤⠛⣾⣷⢿⡿⢸")
+TEXT = {"val", "lbl", "warn", "title", "sel", "hint"}
+SUN_B = ["    ▄▄▄    ", "  ▟█████▙  ", "  ███████  ", "  ▜█████▛  ", "    ▀▀▀    "]
+MOON_B = ["   ▄▄▄  ", " ▟██▀   ", "▐██     ", "███     ", "▐██     ", " ▜██▄   ", "   ▀▀▀  "]
+# Russian and Ukrainian letters -> the Latin letter on the same physical key
+LAYOUT = dict(zip("йцукенгшщзфывапролдячсмитьі", "qwertyuiopasdfghjklzxcvbnms"))
+
+
+def corner(ch, x, y, W, H):
+    """The box-drawing character for a "+" of an ASCII frame."""
+    l, r = x > 0 and ch[y][x - 1] in "-+", x < W - 1 and ch[y][x + 1] in "-+"
+    u, d = y > 0 and ch[y - 1][x] in "|+", y < H - 1 and ch[y + 1][x] in "|+"
+    return {(False, True, False, True): "┌", (True, False, False, True): "┐",
+            (False, True, True, False): "└", (True, False, True, False): "┘"}.get((l, r, u, d), "┼")
+
+
+def restyle(ch, co, style, W, H):
+    if style == "letters":
+        return ch
+    base, extra = BLOCKS if style == "blocks" else DOTS, BY_COLOUR[style]
+    out = [row[:] for row in ch]
+    for y in range(H):
+        for x in range(W):
+            c, k = ch[y][x], co[y][x]
+            if c == " " or k is None or k in TEXT:
+                continue
+            if k in ("clock", "date"):
+                if c == "#":
+                    out[y][x] = "█" if style == "blocks" else "⣿"
+            elif c == "+" and k in ("box", "bld"):
+                out[y][x] = corner(ch, x, y, W, H)
+            elif k == "box":
+                out[y][x] = {"-": "─", "|": "│"}.get(c, c)
+            else:
+                out[y][x] = extra.get(k, {}).get(c, base.get(c, c))
+    return out
+
+
+# ---------------------------------------------------------------- language (same in both scripts)
+LANG = "uk"
+UK = {'Language': 'Мова', 'Drawing': 'Малюнок', 'letters': 'літери', 'blocks': 'блоки', 'braille dots': 'крапки Брайля', 'Landscape': 'Пейзаж', 'Mountains': 'Гори', 'City lights': 'Вогні міста', 'Sea shore': 'Берег моря', 'Meadow': 'Луг', 'None': 'Немає', 'Planet': 'Планета', 'Earth': 'Земля', 'Mars': 'Марс', 'Venus': 'Венера', 'Jupiter': 'Юпітер', 'Saturn': 'Сатурн', 'Sun': 'Сонце', 'switch every': 'змінювати кожні', 'never': 'ніколи', '1 min': '1 хв', '5 min': '5 хв', '15 min': '15 хв', '1 hour': '1 год', 'new one every': 'новий кожні', 'Generate new now': 'Створити новий', 'One turn': 'Оберт', 'Tilt': 'Нахил', 'Light': 'Світло', 'side': 'збоку', 'real': 'як зараз', 'stopped': 'стоїть', '%d s': '%d с', '%d s, backwards': '%d с, назад', 'Time': 'Час', 'position (with date)': 'позиція (з датою)', 'seconds': 'секунди', 'blinking colon': 'блимає двокрапка', 'auto': 'авто', 'center': 'по центру', 'top': 'зверху', 'bottom': 'знизу', 'top left': 'зверху ліворуч', 'top right': 'зверху праворуч', 'bottom left': 'знизу ліворуч', 'bottom right': 'знизу праворуч', 'moving slowly': 'повільно рухається', 'Date': 'Дата', 'large digits': 'великі цифри', 'Status table': 'Таблиця стану', 'position': 'позиція', 'System': 'Система', 'Uptime': 'Час роботи', 'CPU': 'Процесор', 'Load': 'Навантаження', 'Memory': "Пам'ять", 'CPU temp': 'Темп. CPU', 'Temp': 'Температура', 'Battery': 'Батарея', 'Disks': 'Диски', 'Disk': 'Диск', '%d%% of %d cores': '%d%% з %d ядер', '%d%% of %s': '%d%% з %s', '%dd %dh %02dm': '%dд %dг %02dхв', 'mains, ': 'мережа, ', 'battery, ': 'акум., ', '%d%%  free %s': '%d%%  вільно %s', 'Sun, moon, stars': 'Сонце, місяць, зорі', 'Snow': 'Сніг', 'Stars': 'Зорі', 'Moons': 'Супутники', 'Settings': 'Налаштування', 'Arrows Space  Esc - save & close': 'Стрілки Пробіл  Esc - зберегти', 'menu': 'меню', 'next': 'далі', 'new': 'новий', 'drawing': 'малюнок', 'status': 'стан', 'time': 'час', 'date': 'дата', 'language': 'мова', 'light': 'світло', 'spin/tilt': 'оберт/нахил', 'landscape': 'пейзаж', 'pause': 'пауза', 'exit': 'вихід', 'other key': 'інша клавіша', 'Space': 'Пробіл'}
+UK_DAYS = ("пн", "вт", "ср", "чт", "пт", "сб", "нд")
+UK_MONTHS = ("січ", "лют", "бер", "кві", "тра", "чер", "лип", "сер", "вер", "жов", "лис", "гру")
+
+
+def T(text):
+    return UK.get(text, text) if LANG == "uk" else text
+
+
+def T_label(k):
+    return T("Disk") + k[4:] if k.startswith("Disk ") else T(k)
+
+
+def date_text(now):
+    if LANG == "uk":
+        return "%s %d %s %d" % (UK_DAYS[now.tm_wday], now.tm_mday, UK_MONTHS[now.tm_mon - 1], now.tm_year)
+    return time.strftime("%a %d %b %Y", now)
+
+
+def hint_text(W, items, stay):
+    parts = ["%s:%s" % (T(k), T(v)) for k, v in items + [("Ctrl+C" if stay else "other key", "exit")]]
+    while len(parts) > 1 and len("  ".join(parts)) + 2 >= W:
+        parts.pop()
+    return " " + "  ".join(parts) + " "
+
+
 # ---------------------------------------------------------------- settings
 STAT_ITEMS = ["System", "Uptime", "CPU", "Load", "Memory", "CPU temp", "Battery", "Disks", "IP"]
 SCENE_NAMES = ["mountains", "city", "sea", "meadow"]
-CHOICES = {"scene": [("mountains", "Mountains"), ("city", "City lights"), ("sea", "Sea shore"),
-                     ("meadow", "Meadow"), ("auto", "All, every 5 min"), ("off", "None")],
+CHOICES = {"lang": [("uk", "Українська"), ("en", "English")],
+           "cycle": [("off", "never"), ("1", "1 min"), ("5", "5 min"), ("15", "15 min"), ("60", "1 hour")],
+           "style": [("letters", "letters"), ("blocks", "blocks"), ("dots", "braille dots")],
+           "scene": [("mountains", "Mountains"), ("city", "City lights"), ("sea", "Sea shore"),
+                     ("meadow", "Meadow"), ("off", "None")],
            "regen": [("off", "never"), ("5", "5 min"), ("15", "15 min"), ("60", "1 hour")],
            "clockpos": [("center", "center"), ("top", "top"), ("bottom", "bottom"),
                         ("top-left", "top left"), ("top-right", "top right"),
@@ -87,14 +168,16 @@ CHOICES = {"scene": [("mountains", "Mountains"), ("city", "City lights"), ("sea"
 ACTIONS = {"new"}
 AUTO_PERIOD = 300  # seconds per landscape in "auto" mode
 # (key, label, indent); keys in CHOICES cycle through values, ACTIONS run on Enter, the rest are on/off
-MENU = [("scene", "Landscape", 0), ("regen", "new one every", 1), ("new", "Generate new now", 1),
+MENU = [("lang", "Language", 0), ("style", "Drawing", 0),
+        ("scene", "Landscape", 0), ("cycle", "switch every", 1), ("regen", "new one every", 1),
+        ("new", "Generate new now", 1),
         ("clock", "Time", 0), ("clockpos", "position (with date)", 1),
         ("seconds", "seconds", 1), ("blink", "blinking colon", 1),
         ("date", "Date", 0), ("bigdate", "large digits", 1),
         ("status", "Status table", 0), ("boxpos", "position", 1)] + [("st:" + n, n, 1) for n in STAT_ITEMS] + \
        [("sky", "Sun, moon, stars", 0), ("snow", "Snow", 0)]
 DEFAULTS = {k: True for k, _, _ in MENU if k not in ACTIONS}
-DEFAULTS.update(seconds=False, scene="mountains", regen="15", clockpos="center", boxpos="bottom-left")
+DEFAULTS.update(lang="uk", cycle="off", style="letters", seconds=False, scene="mountains", regen="15", clockpos="center", boxpos="bottom-left")
 
 
 def cfg_path():
@@ -115,7 +198,11 @@ def load_cfg():
     cfg = dict(DEFAULTS)
     try:
         with open(cfg_path()) as f:
-            cfg.update({k: v for k, v in json.load(f).items() if valid(k, v)})
+            d = json.load(f)
+        if d.get("scene") == "auto":            # old "all, every 5 min"
+            d["scene"] = "mountains"
+            d.setdefault("cycle", "5")
+        cfg.update({k: v for k, v in d.items() if valid(k, v)})
     except Exception:
         pass
     return cfg
@@ -229,7 +316,7 @@ class Stats:
             o = subprocess.run(["sysctl", "-n", "kern.boottime"], capture_output=True, text=True, timeout=2).stdout
             up = time.time() - int(o.split("sec =")[1].split(",")[0])
         up = int(up)
-        return [("Uptime", "%dd %dh %02dm" % (up // 86400, up % 86400 // 3600, up % 3600 // 60), False)]
+        return [("Uptime", T("%dd %dh %02dm") % (up // 86400, up % 86400 // 3600, up % 3600 // 60), False)]
 
     def _cpu_times(self):
         try:
@@ -253,7 +340,7 @@ class Stats:
             if not cur or not prev or cur[1] <= prev[1]:
                 return []
             p = 100 * (1 - (cur[0] - prev[0]) / (cur[1] - prev[1]))
-        return [("CPU", "%d%% of %d cores" % (p, os.cpu_count() or 1), p >= 90)]
+        return [("CPU", T("%d%% of %d cores") % (p, os.cpu_count() or 1), p >= 90)]
 
     def _load(self):
         if not hasattr(os, "getloadavg"):
@@ -279,7 +366,7 @@ class Stats:
                 mi[k] = num(v.split()[0]) * 1024 if v.split() else 0
             tot, avail = mi["MemTotal"], mi.get("MemAvailable", mi.get("MemFree", 0))
         pc = (tot - avail) * 100 // tot
-        return [("Memory", "%d%% of %s" % (pc, gib(tot)), pc >= 90)]
+        return [("Memory", T("%d%% of %s") % (pc, gib(tot)), pc >= 90)]
 
     def _temp(self):
         """CPU temperature if a CPU sensor exists, otherwise the hottest board/ACPI zone ("Temp")."""
@@ -362,7 +449,7 @@ class Stats:
                     plugged = rd(p + "/online") == "1"
         if pct is None:
             return []
-        src = "" if plugged is None else ("mains, " if plugged else "battery, ")
+        src = "" if plugged is None else T("mains, " if plugged else "battery, ")
         return [("Battery", "%s%d%%" % (src, pct), plugged is False and pct < 25)]
 
     def _disks(self):
@@ -380,7 +467,7 @@ class Stats:
             name = p.rstrip("\\/") or "/"
             if len(name) > 7:
                 name = os.path.basename(name)[:7]
-            s.append(("Disk " + name, "%d%%  free %s" % (pc, gib(u.free)), pc >= 90))
+            s.append(("Disk " + name, T("%d%%  free %s") % (pc, gib(u.free)), pc >= 90))
         return s[:MAX_DISKS]
 
     def _ip(self):
@@ -957,7 +1044,7 @@ def clock_rows(cfg, now, t0, W, H):
         if len(time_rows[0]) > W - 6 or H < 9:                     # still too wide: plain text
             time_rows = [time.strftime("%H:%M:%S" if cfg["seconds"] else "%H:%M", now)]
     if cfg["date"]:
-        date_rows = [time.strftime("%a %d %b %Y", now)]
+        date_rows = [date_text(now)]
         if cfg["bigdate"]:
             b = big(time.strftime("%d-%m-%y", now))
             if len(b[0]) <= W - 6 and H >= 24:
@@ -987,7 +1074,7 @@ def overlap(a, b):
 
 
 def draw_menu(put, cfg, sel, W, H):
-    mw = 42
+    mw = 50
     vis = max(1, min(len(MENU), H - 7))                       # rows of items that fit
     top = min(max(0, sel - vis // 2), len(MENU) - vis)
     mh = vis + 6
@@ -998,25 +1085,27 @@ def draw_menu(put, cfg, sel, W, H):
         put(mx + 1, y, " " * (mw - 2), None)
         put(mx + mw - 1, y, "|", "box")
     put(mx, my + mh - 1, "+" + "-" * (mw - 2) + "+", "box")
-    put(mx + 3, my + 1, "Display settings", "title")
+    put(mx + 3, my + 1, T("Settings"), "title")
     for i in range(vis):
         n = top + i
         key, label, ind = MENU[n]
+        label = T(label)
         if key in ACTIONS:
             line = "  " * ind + ">>  " + label
         elif key in CHOICES:
-            line = "  " * ind + label + ":  < %s >" % dict(CHOICES[key])[cfg[key]]
+            line = "  " * ind + label + ":  < %s >" % T(dict(CHOICES[key])[cfg[key]])
         else:
             line = "  " * ind + "[%s] " % ("x" if cfg[key] else " ") + label
-        put(mx + 3, my + 3 + i, line.ljust(mw - 6), "sel" if n == sel else ("val" if ind == 0 else "lbl"))
+        put(mx + 3, my + 3 + i, line[:mw - 6].ljust(mw - 6), "sel" if n == sel else ("val" if ind == 0 else "lbl"))
     if top > 0:
         put(mx + mw - 3, my + 3, "^", "hint")
     if top + vis < len(MENU):
         put(mx + mw - 3, my + 2 + vis, "v", "hint")
-    put(mx + 3, my + mh - 2, "Arrows Space  Esc - save & close"[:mw - 6], "hint")
+    put(mx + 3, my + mh - 2, T("Arrows Space  Esc - save & close")[:mw - 6], "hint")
 
 
 def run(a, out, keys, cfg):
+    global LANG
     stats = Stats(a.disk)             # None: find all local disks automatically (re-checked, so USB disks appear)
     title = a.title or platform.node() or "this computer"
     rnd = random.Random()             # animation (twinkling, snow)
@@ -1028,18 +1117,26 @@ def run(a, out, keys, cfg):
     t_end = time.time() + a.seconds if a.seconds else None
     last_t = time.time()
     scene, scene_name, born, want_new = None, None, 0.0, False
+    paused, ta, switched = False, time.time(), time.time()   # ta: animation clock, stops on pause
     while True:
         t0 = time.time()
         dt, last_t = min(t0 - last_t, 0.5), t0
         if t_end and t0 >= t_end:
             return
+        LANG = cfg["lang"]
+        adt = 0.0 if paused else dt
+        ta += adt
+        if cfg["cycle"] != "off" and cfg["scene"] in SCENES and not paused and menu is None \
+                and t0 - switched >= int(cfg["cycle"]) * 60:
+            cfg["scene"], switched = SCENE_NAMES[(SCENE_NAMES.index(cfg["scene"]) + 1) % len(SCENE_NAMES)], t0
         w, h = shutil.get_terminal_size((100, 30))
         if (w, h) != (W, H):
             W, H = max(w, 10), max(h, 5)
+            LH = H - 1            # the last row belongs to the key hint
             scene = None              # regenerated for the new size
-            stars = [(rnd.randrange(W), rnd.randrange(1, max(2, int(H * 0.6)))) for _ in range(W * H // 60)]
+            stars = [(rnd.randrange(W), rnd.randrange(1, max(2, int(LH * 0.6)))) for _ in range(W * H // 60)]
             glyphs = []
-            flakes = [[rnd.uniform(0, W), rnd.uniform(0, H), rnd.uniform(0.3, 1.0)] for _ in range(W * H // 50)]
+            flakes = [[rnd.uniform(0, W), rnd.uniform(0, LH), rnd.uniform(0.3, 1.0)] for _ in range(W * H // 50)]
             prev, tw_t = None, 0.0
             out.write("\033[0m\033[2J")
         if cfg["status"] and t0 - st_t >= 3:
@@ -1066,29 +1163,31 @@ def run(a, out, keys, cfg):
                 for (x, y), r in zip(stars, glyphs):
                     put(x, y, "*" if r < 0.03 else ("+" if r < 0.08 else "."), "star2" if r < 0.08 else "star")
             art, key = (SUN, "sun") if day else (MOON, "moon")
+            if cfg["style"] != "letters":
+                art = SUN_B if day else MOON_B
+                if cfg["style"] == "dots":
+                    art = [l.translate(BIG_ART) for l in art]
             aw = max(len(l) for l in art)
             sx = 2 + int(sf * max(0, W - aw - 4))
-            sy = 1 + int((1 - math.sin(math.pi * sf)) * H * 0.22)
+            sy = 1 + int((1 - math.sin(math.pi * sf)) * LH * 0.22)
             for i, l in enumerate(art):
                 put(sx, sy + i, l.replace(" ", "\0"), key)
             light = (sx + aw // 2, day)
 
         # landscape: a fresh one on start, resize, change of type, Ctrl+N, or by the regen timer
         name = cfg["scene"]
-        if name == "auto":
-            name = SCENE_NAMES[int(t0 // AUTO_PERIOD) % len(SCENE_NAMES)]
         if name in SCENES:
             period = int(cfg["regen"]) * 60 if cfg["regen"] != "off" else 0
             if scene is None or scene_name != name or want_new or (period and t0 - born >= period):
-                scene = SCENES[name](W, H, random.Random(gen.randrange(2 ** 32)))
+                scene = SCENES[name](W, LH, random.Random(gen.randrange(2 ** 32)))
                 scene_name, born, want_new = name, t0, False
-            scene.draw(put, t0, dt, day, light)
+            scene.draw(put, ta, adt, day, light)
 
         # snow (keeps falling while hidden, so it reappears naturally)
         for f in flakes:
-            f[1] += f[2] * 2.5 * dt
-            f[0] += 1.2 * math.sin(t0 + f[1] / 4) * f[2] * dt
-            if f[1] >= H:
+            f[1] += f[2] * 2.5 * adt
+            f[0] += 1.2 * math.sin(ta + f[1] / 4) * f[2] * adt
+            if f[1] >= LH:
                 f[0], f[1] = rnd.uniform(0, W), 0.0
             if cfg["snow"]:
                 put(int(f[0]) % W, int(f[1]), "*" if f[2] > 0.75 else ".", "snow")
@@ -1097,21 +1196,21 @@ def run(a, out, keys, cfg):
         rows = st if cfg["status"] else []
         bh = len(rows) + 4
         box = None                                   # (x, y) of the status box
-        if rows and W >= BW + 6 and H >= bh + 3:
+        if rows and W >= BW + 6 and LH >= bh + 3:
             bp = cfg["boxpos"]
-            box = (3 if "left" in bp else W - BW - 3, 1 if bp.startswith("top") else H - 1 - bh)
+            box = (3 if "left" in bp else W - BW - 3, 1 if bp.startswith("top") else LH - 1 - bh)
 
         # time + date: position from the settings, moved out of the status box's way if they collide
-        time_rows, date_rows = clock_rows(cfg, time.localtime(t0), t0, W, H)
+        time_rows, date_rows = clock_rows(cfg, time.localtime(t0), t0, W, LH)
         block = time_rows + ([""] if time_rows and date_rows else []) + date_rows
         if block:
             bw_, bh_ = max(len(l) for l in block), len(block)
-            cx, cy = clock_pos(cfg["clockpos"], W, H, bw_, bh_, t0)
+            cx, cy = clock_pos(cfg["clockpos"], W, LH, bw_, bh_, t0)
             if box and overlap((cx - 3, cy - 1, bw_ + 6, bh_ + 2), (box[0], box[1], BW, bh)):
                 cy = box[1] - bh_ - 2 if box[1] > cy else box[1] + bh + 1   # above / below the box
-                if cy < 1 or cy + bh_ > H - 1:
+                if cy < 1 or cy + bh_ > LH - 1:
                     box = None                       # no room for both: drop the box
-                    cx, cy = clock_pos(cfg["clockpos"], W, H, bw_, bh_, t0)
+                    cx, cy = clock_pos(cfg["clockpos"], W, LH, bw_, bh_, t0)
             for y in range(cy - 1, cy + bh_ + 1):
                 put(cx - 3, y, " " * (bw_ + 6), None)
             for i, l in enumerate(block):
@@ -1125,25 +1224,29 @@ def run(a, out, keys, cfg):
             put(bx, by + bh - 1, "+" + "-" * (BW - 2) + "+", "box")
             put(bx + 3, by + 1, title[:BW - 6], "title")
             for i, (k, v, bad) in enumerate(rows):
-                put(bx + 3, by + 3 + i, k[:12], "lbl")
+                put(bx + 3, by + 3 + i, T_label(k)[:12], "lbl")
                 put(bx + 16, by + 3 + i, str(v)[:BW - 18], "warn" if bad else "val")
 
-        if menu is None:
-            hint = "Ctrl+O settings  Ctrl+N new  " + ("Ctrl+C exit" if a.stay else "any key exit")
-            if W >= len(hint) + BW + 8 or not box:
-                put(W - len(hint) - 2, H - 1, hint, "lbl")
-        else:
-            draw_menu(put, cfg, menu, W, H)
+        if menu is not None:
+            draw_menu(put, cfg, menu, W, LH)
+        hint = hint_text(W, [("O", "menu"), ("P", "next"), ("N", "new"), ("G", "drawing"), ("S", "status"),
+                             ("C", "time"), ("D", "date"), ("U", "language"), ("Space", "pause")], a.stay)
+        ch[H - 1], co[H - 1] = [" "] * W, [None] * W
+        put(max(0, (W - len(hint)) // 2), H - 1, hint, "lbl")
 
+        ch = restyle(ch, co, cfg["style"], W, H)
         out.write(render(ch, co, prev, W, H))
         out.flush()
         prev = [list(zip(ch[y], co[y])) for y in range(H)]
 
         for k in keys.wait(max(0.0, frame - (time.time() - t0))):
-            if k == "ctrl-n":
-                want_new = True
-            elif menu is not None:
-                if k in ("esc", "ctrl-o", "q"):
+            if len(k) == 1:
+                k = LAYOUT.get(k.lower(), k.lower())
+            if k == "\x03":
+                return
+            key, step = None, -1 if k == "left" else 1
+            if menu is not None:
+                if k in ("esc", "ctrl-o", "o", "m", "q"):
                     menu = None
                     save_cfg(cfg)
                 elif k in ("up", "k", "w"):
@@ -1152,25 +1255,40 @@ def run(a, out, keys, cfg):
                     menu = (menu + 1) % len(MENU)
                 elif k in ("space", "enter", "left", "right"):
                     key = MENU[menu][0]
-                    if key == "new":
-                        want_new = True
-                    elif key in CHOICES:
-                        vals = [v for v, _ in CHOICES[key]]
-                        cfg[key] = vals[(vals.index(cfg[key]) + (-1 if k == "left" else 1)) % len(vals)]
-                    else:
-                        cfg[key] = not cfg[key]
-                    st_t = 0.0                      # refresh status rows right away
-            elif k == "ctrl-o":
+            elif k in ("ctrl-o", "o", "m"):
                 menu = 0
+            elif k in ("ctrl-n", "n"):
+                want_new = True
+            elif k in ("p", "left", "right"):
+                key = "scene"
+            elif k in ("g", "u", "s", "c", "d"):
+                key = {"g": "style", "u": "lang", "s": "status", "c": "clock", "d": "date"}[k]
+            elif k == "space":
+                paused = not paused
             elif not a.stay:
                 return
+            if key == "new":
+                want_new = True
+            elif key:
+                if key in CHOICES:
+                    vals = [v for v, _ in CHOICES[key]]
+                    cfg[key] = vals[(vals.index(cfg[key]) + step) % len(vals)]
+                else:
+                    cfg[key] = not cfg[key]
+                st_t = 0.0                      # refresh status rows right away
+                if key in ("scene", "cycle"):
+                    switched = t0
+                if menu is None:
+                    save_cfg(cfg)
 
 
 def main():
     env = os.environ.get
     p = argparse.ArgumentParser(description="Terminal screensaver with procedural landscapes, clock and "
                                             "system status. Ctrl+O - settings, Ctrl+N - new landscape.")
-    p.add_argument("--scene", choices=[c for c, _ in CHOICES["scene"]], help="landscape (also in the Ctrl+O menu)")
+    p.add_argument("--style", choices=[c for c, _ in CHOICES["style"]], help="drawing (also the G key)")
+    p.add_argument("--scene", choices=[c for c, _ in CHOICES["scene"]] + ["auto"], help="landscape (also in the Ctrl+O menu)")
+    p.add_argument("--lang", choices=["uk", "en"], help="interface language (also the U key)")
     p.add_argument("--seed", type=int, help="random seed: the same seed gives the same sequence of landscapes")
     p.add_argument("--lat", type=float, default=float(env("SCREENSAVER_LAT", 50.45)), help="latitude for sun/moon")
     p.add_argument("--lon", type=float, default=float(env("SCREENSAVER_LON", 30.52)), help="longitude for sun/moon")
@@ -1187,7 +1305,13 @@ def main():
     cfg = dict(DEFAULTS) if a.reset else load_cfg()
     if a.reset:
         save_cfg(cfg)
-    if a.scene:
+    if a.style:
+        cfg["style"] = a.style
+    if a.lang:
+        cfg["lang"] = a.lang
+    if a.scene == "auto":
+        cfg["cycle"] = "5"
+    elif a.scene:
         cfg["scene"] = a.scene
     if a.no_status:
         cfg["status"] = False
@@ -1196,6 +1320,8 @@ def main():
 
     enable_vt()
     out = sys.stdout
+    if hasattr(out, "reconfigure"):
+        out.reconfigure(encoding="utf-8", errors="replace")
     linux_console = env("TERM") == "linux"
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
