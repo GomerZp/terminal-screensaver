@@ -25,7 +25,7 @@ Three animated screensavers for the terminal, all with a big clock, the date and
 - `planet.py` - rotating planets and the Sun;
 - `newyear.py` - eight New Year scenes: tree, village, countdown, fireworks, snow globe, fireplace, northern lights, gift train (run `newyear.bat`; needs `screensaver.py` next to it).
 
-They work on **Linux, macOS and Windows 10+** (Windows Terminal, conhost, any ANSI terminal). Each script is a single file with no required dependencies.
+They work on **Linux, macOS, Windows 10+, Termux (Android) and iSH (iOS)** (Windows Terminal, conhost, any ANSI terminal). Each script is a single file with no required dependencies.
 
 ### Landscapes (screensaver.py)
 - **Mountains**, **city lights**, **sea shore** and **meadow**, regenerated on a timer or on demand.
@@ -52,6 +52,40 @@ Optional, for richer stats:
 pip install psutil
 ```
 On Windows, `screensaver-fullscreen.bat` and `screensaver-planet.bat` start them in full screen.
+
+### Linux, Termux, iOS
+`run.sh` asks which screensaver to start. You can also name it and add options:
+```bash
+sh run.sh
+sh run.sh newyear --scene tree
+sh run.sh planet --planet saturn --stay
+```
+**Linux** (Debian/Ubuntu; use your package manager elsewhere):
+```bash
+sudo apt install python3 git python3-psutil
+git clone https://github.com/GomerZp/terminal-screensaver
+cd terminal-screensaver
+sh run.sh
+```
+**Termux** (Android):
+```bash
+pkg install python git
+git clone https://github.com/GomerZp/terminal-screensaver
+cd terminal-screensaver
+sh run.sh
+```
+While it runs, `run.sh` holds a Termux wake lock. To keep the display on, long-press the terminal and pick "Keep screen on".
+
+**iOS** ([iSH](https://ish.app) from the App Store):
+```bash
+apk add python3 git
+git clone https://github.com/GomerZp/terminal-screensaver
+cd terminal-screensaver
+sh run.sh
+```
+iSH is slow, so `run.sh` limits it to 4 frames per second; change it with `--fps`. To keep the display on, set Auto-Lock to Never in the iOS settings.
+
+On a phone, turn it sideways and make the font smaller to fit more. For a narrow screen add `--no-status`. Exit with any key.
 
 ### Keys
 The letter keys also work in the Russian and Ukrainian keyboard layouts.
@@ -116,7 +150,7 @@ Settings are saved to `%APPDATA%\terminal-screensaver\` on Windows and `~/.confi
 - `planet.py` - планети, що обертаються, та Сонце;
 - `newyear.py` - вісім новорічних сцен: ялинка, зимове село, відлік, салют, снігова куля, камін, північне сяйво, поїзд із подарунками (запуск `newyear.bat`; потрібен `screensaver.py` поруч).
 
-Працюють на **Linux, macOS і Windows 10+** (Windows Terminal, conhost, будь-який ANSI-термінал). Кожен скрипт - один файл без обов'язкових залежностей.
+Працюють на **Linux, macOS, Windows 10+, Termux (Android) та iSH (iOS)** (Windows Terminal, conhost, будь-який ANSI-термінал). Кожен скрипт - один файл без обов'язкових залежностей.
 
 ### Пейзажі (screensaver.py)
 - **Гори**, **вогні міста**, **берег моря** та **луг**, які генеруються наново за таймером або за командою.
@@ -143,6 +177,40 @@ python3 planet.py
 pip install psutil
 ```
 На Windows `screensaver-fullscreen.bat` і `screensaver-planet.bat` запускають їх на весь екран.
+
+### Linux, Termux, iOS
+`run.sh` запитує, яку заставку запустити. Можна одразу назвати її та додати параметри:
+```bash
+sh run.sh
+sh run.sh newyear --scene tree
+sh run.sh planet --planet saturn --stay
+```
+**Linux** (Debian/Ubuntu; в інших системах - свій менеджер пакетів):
+```bash
+sudo apt install python3 git python3-psutil
+git clone https://github.com/GomerZp/terminal-screensaver
+cd terminal-screensaver
+sh run.sh
+```
+**Termux** (Android):
+```bash
+pkg install python git
+git clone https://github.com/GomerZp/terminal-screensaver
+cd terminal-screensaver
+sh run.sh
+```
+Поки заставка працює, `run.sh` тримає wake lock Termux. Щоб екран не гас, затисніть термінал і виберіть «Keep screen on».
+
+**iOS** ([iSH](https://ish.app) з App Store):
+```bash
+apk add python3 git
+git clone https://github.com/GomerZp/terminal-screensaver
+cd terminal-screensaver
+sh run.sh
+```
+iSH повільний, тому `run.sh` обмежує його 4 кадрами на секунду; змінити можна через `--fps`. Щоб екран не гас, у налаштуваннях iOS виберіть «Автоблокування: ніколи».
+
+На телефоні поверніть екран горизонтально та зменште шрифт - поміститься більше. На вузькому екрані додайте `--no-status`. Вихід - будь-яка клавіша.
 
 ### Клавіші
 Літерні клавіші працюють також в українській та російській розкладках.
