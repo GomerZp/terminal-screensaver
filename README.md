@@ -19,10 +19,11 @@
 
 ## English
 
-Two animated screensavers for the terminal, both with a big clock, the date and a live system status table:
+Three animated screensavers for the terminal, all with a big clock, the date and a live system status table:
 
 - `screensaver.py` - procedurally generated landscapes;
-- `planet.py` - rotating planets and the Sun.
+- `planet.py` - rotating planets and the Sun;
+- `newyear.py` - eight New Year scenes: tree, village, countdown, fireworks, snow globe, fireplace, northern lights, gift train (run `newyear.bat`; needs `screensaver.py` next to it).
 
 They work on **Linux, macOS and Windows 10+** (Windows Terminal, conhost, any ANSI terminal). Each script is a single file with no required dependencies.
 
@@ -109,10 +110,11 @@ Settings are saved to `%APPDATA%\terminal-screensaver\` on Windows and `~/.confi
 
 ## Українська
 
-Дві анімовані заставки для терміналу, обидві з великим годинником, датою й таблицею стану системи:
+Три анімовані заставки для терміналу, усі з великим годинником, датою й таблицею стану системи:
 
 - `screensaver.py` - процедурно згенеровані пейзажі;
-- `planet.py` - планети, що обертаються, та Сонце.
+- `planet.py` - планети, що обертаються, та Сонце;
+- `newyear.py` - вісім новорічних сцен: ялинка, зимове село, відлік, салют, снігова куля, камін, північне сяйво, поїзд із подарунками (запуск `newyear.bat`; потрібен `screensaver.py` поруч).
 
 Працюють на **Linux, macOS і Windows 10+** (Windows Terminal, conhost, будь-який ANSI-термінал). Кожен скрипт - один файл без обов'язкових залежностей.
 
